@@ -48,7 +48,7 @@ FLYX — traffic forwarding panel: Go admin API + Vite/React UI + Go agent.
 - **Backend DB**: handlers use Repository methods, never `repo.DB()` directly.
 - **GORM models**: always define `TableName()` (GORM pluralizes by default).
 - **GORM tags**: no `type:jsonb` or `type:serial` (SQLite incompatible).
-- **Commits**: no `Co-Authored-By: Claude …` trailer — the owner doesn't want Claude listed as a contributor. Commit as the owner: `git config user.name kure29` and `git config user.email 127606540+kure29@users.noreply.github.com` first (some commits were made as `seren233` while the repo was briefly there); a Claude author makes GitHub add the co-author line back on squash merge.
+- **Commits**: commit under the git identity of the person you are working for — whoever makes the change is the author. Never set `user.name` / `user.email` to someone else (e.g. the repo owner) and never impersonate another contributor. Don't add AI `Co-Authored-By` trailers (e.g. `Co-Authored-By: Claude …`), and don't use an AI tool's identity as the commit author.
 - **Go versions**: `go.mod` says 1.25.0 for all three modules; CI and the Docker images build with Go 1.25.
 
 ## Releases
