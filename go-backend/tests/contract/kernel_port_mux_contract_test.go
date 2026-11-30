@@ -22,7 +22,7 @@ func TestNodePortMuxAndSharePortContract(t *testing.T) {
 	_ = kernelContractPost(t, router, admin, "/api/v1/kernel/install",
 		`{"nodeId":`+jsonInt64(nodeID)+`,"kernelType":"xray","version":"latest"}`)
 	_ = kernelContractPost(t, router, admin, "/api/v1/kernel/install",
-		`{"nodeId":`+jsonInt64(nodeID)+`,"kernelType":"singbox","version":"latest"}`)
+		`{"nodeId":`+jsonInt64(nodeID)+`,"kernelType":"singbox","version":"1.14.3"}`)
 
 	// Default port-mux config is disabled on port 443.
 	got := kernelContractPost(t, router, admin, "/api/v1/node/port-mux/get",

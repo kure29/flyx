@@ -85,15 +85,17 @@ func githubReleaseAssetURL(ctx context.Context, repo, tag, file, token string) (
 	return "", fmt.Errorf("发布 %s 中没有文件 %s", tag, file)
 }
 
-// githubLatestTagAPI reads the latest release's tag through the API, for a
-// private repository whose github.com pages need a login.
+// githubLatestTagAPI reads the current release tag through the API. A token
+// is optional for public repositories.
 func githubLatestTagAPI(ctx context.Context, repo, token string) (string, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, fmt.Sprintf("%s/repos/%s/releases/latest", ghMirrorBases.api, repo), nil)
 	if err != nil {
 		return "", err
 	}
 	req.Header.Set("Accept", "application/vnd.github+json")
-	req.Header.Set("Authorization", "Bearer "+token)
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		return "", err
