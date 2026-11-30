@@ -885,6 +885,7 @@ export interface SubPipeline {
   chainNoneNames: string[];
   /** Relay nodes stay out of the node lists; they are only in the relay group. */
   chainHideRelays: boolean;
+  chainRelayAuto: boolean;
   /** Per chain source (by id): only nodes whose original name matches take its role. */
   chainSourceFilters?: Record<string, string>;
   /** A chain source's nodes that end up without a role are left out. */

@@ -155,6 +155,7 @@ const EMPTY_PIPELINE: SubPipeline = {
   chainLandingOwn: false,
   chainNoneNames: [],
   chainHideRelays: false,
+  chainRelayAuto: false,
   chainSourceFilters: {},
   chainDropUnused: false,
   script: "",
@@ -1350,6 +1351,13 @@ function Editor({
                   label="中转节点不单独列出"
                   value={o.chainHideRelays}
                   onChange={(chainHideRelays) => setOpts({ chainHideRelays })}
+                />
+                <ToggleRow
+                  hint="开启后「中转节点」组自动测速选最快的入口，不用手动选；出口仍由落地节点决定"
+                  id="chain-relay-auto"
+                  label="中转节点自动测速"
+                  value={o.chainRelayAuto}
+                  onChange={(chainRelayAuto) => setOpts({ chainRelayAuto })}
                 />
                 {(o.chainLandingSources.length > 0 ||
                   o.chainRelaySources.length > 0) && (

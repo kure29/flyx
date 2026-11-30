@@ -1,5 +1,7 @@
 package kernel
 
+import "strings"
+
 // Chained proxies in subscriptions (client side): landing nodes carry a
 // dialer-proxy (Mihomo), detour (sing-box) or underlying-proxy (Surge) set
 // to the relay group, so the client reaches a landing node through whichever
@@ -119,6 +121,43 @@ func chainGroups(endpoints []Endpoint) (landing, relay []string, ok bool) {
 		}
 	}
 	return landing, relay, len(landing) > 0 && len(relay) > 0
+}
+
+// The relay auto-select test settings match the auto groups elsewhere
+// (region groups, 自动选择).
+const (
+	chainRelayTestURL       = "https://www.gstatic.com/generate_204"
+	chainRelayTestInterval  = 300
+	chainRelayTestTolerance = 50
+)
+
+// chainRelayClashGroup renders the relay group for Mihomo profiles: a
+// manual select, or an auto-select url-test group with ChainRelayAuto.
+func chainRelayClashGroup(relay []string, auto bool) yamlNode {
+	if auto {
+		return yamlNode{{"name", ChainRelayGroup}, {"type", "url-test"},
+			{"url", chainRelayTestURL}, {"interval", chainRelayTestInterval},
+			{"tolerance", chainRelayTestTolerance}, {"proxies", toInterfaces(relay)}}
+	}
+	return yamlNode{{"name", ChainRelayGroup}, {"type", "select"}, {"proxies", toInterfaces(relay)}}
+}
+
+// chainRelaySingboxOutbound renders the relay group for sing-box profiles.
+func chainRelaySingboxOutbound(relay []string, auto bool) map[string]interface{} {
+	if auto {
+		return map[string]interface{}{"type": "urltest", "tag": ChainRelayGroup, "outbounds": relay,
+			"url": chainRelayTestURL, "interval": "5m", "tolerance": chainRelayTestTolerance}
+	}
+	return map[string]interface{}{"type": "selector", "tag": ChainRelayGroup, "outbounds": relay}
+}
+
+// chainRelaySurgeLine renders the relay group line for Surge profiles.
+func chainRelaySurgeLine(relay []string, auto bool) string {
+	if auto {
+		return ChainRelayGroup + " = url-test, " + strings.Join(relay, ", ") +
+			", url=http://www.gstatic.com/generate_204, interval=300, tolerance=50"
+	}
+	return ChainRelayGroup + " = select, " + strings.Join(relay, ", ")
 }
 
 func toInterfaces(names []string) []interface{} {
