@@ -367,11 +367,11 @@ func TestPhase3KernelsContract(t *testing.T) {
 
 	// Offline node: kernels are registered, versions resolved.
 	kernelContractPost(t, router, admin, "/api/v1/kernel/install", `{"nodeId":`+jsonInt64(nodeID)+`,"kernelType":"snell","version":"4.1.1"}`)
-	kernelContractPost(t, router, admin, "/api/v1/kernel/install", `{"nodeId":`+jsonInt64(nodeID)+`,"kernelType":"singbox"}`)
+	kernelContractPost(t, router, admin, "/api/v1/kernel/install", `{"nodeId":`+jsonInt64(nodeID)+`,"kernelType":"singbox","version":"1.14.3"}`)
 	if got := mustQueryString(t, r, `SELECT version FROM node_kernel WHERE kernel_type = 'snell'`); got != "4.1.1" {
 		t.Fatalf("snell version: %q", got)
 	}
-	if got := mustQueryString(t, r, `SELECT version FROM node_kernel WHERE kernel_type = 'singbox'`); got != "latest" {
+	if got := mustQueryString(t, r, `SELECT version FROM node_kernel WHERE kernel_type = 'singbox'`); got != "1.14.3" {
 		t.Fatalf("sing-box version: %q", got)
 	}
 
@@ -503,7 +503,7 @@ func TestACMEAndNaiveContract(t *testing.T) {
 	nodeID := seedKernelNode(t, r, "landing")
 	oldNode := seedKernelNode(t, r, "old")
 	n, o := jsonInt64(nodeID), jsonInt64(oldNode)
-	kernelContractPost(t, router, admin, "/api/v1/kernel/install", `{"nodeId":`+n+`,"kernelType":"singbox"}`)
+	kernelContractPost(t, router, admin, "/api/v1/kernel/install", `{"nodeId":`+n+`,"kernelType":"singbox","version":"1.14.3"}`)
 	kernelContractPost(t, router, admin, "/api/v1/kernel/install", `{"nodeId":`+n+`,"kernelType":"xray"}`)
 	kernelContractPost(t, router, admin, "/api/v1/kernel/install", `{"nodeId":`+o+`,"kernelType":"singbox","version":"1.12.0"}`)
 
