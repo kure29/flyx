@@ -170,6 +170,10 @@ async function answer(config: InternalAxiosRequestConfig) {
   const delta = Math.max(0, Date.now() - fixtures.recordedAt);
   const role = getDemoRole();
 
+  if (bare === "tunnel/entry-failover/get") {
+    return { code: 0, msg: "", data: { enabled: false }, ts: Date.now() };
+  }
+
   if (bare === "node/install") {
     const version = "3.11.1";
     const addr = "panel.demo.flyx.dev:6365";

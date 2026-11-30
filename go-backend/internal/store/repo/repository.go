@@ -232,6 +232,7 @@ func autoMigrateModels(db *gorm.DB) error {
 		&model.StatisticsFlow{},
 		&model.TrafficCursor{},
 		&model.Tunnel{},
+		&model.TunnelEntryFailover{},
 		&model.ChainTunnel{},
 		&model.UserTunnel{},
 		&model.TunnelGroup{},
