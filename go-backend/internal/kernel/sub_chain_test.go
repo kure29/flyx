@@ -216,3 +216,49 @@ func TestSubscriptionChainSourceFilter(t *testing.T) {
 		t.Fatal("a bad filter must be rejected")
 	}
 }
+
+func TestSubscriptionChainRelayAuto(t *testing.T) {
+	opts := chainOpts
+	opts.ChainRelayAuto = true
+
+	clash, _, err := Subscription(FormatClash, chainEndpoints(), opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The relay group auto-selects; the landing group stays manual.
+	for _, want := range []string{
+		"- name: \"中转节点\"\n    type: \"url-test\"\n    url: \"https://www.gstatic.com/generate_204\"\n    interval: 300\n    tolerance: 50\n    proxies:\n      - \"香港 中转\"\n",
+		"- name: \"落地节点\"\n    type: \"select\"\n",
+	} {
+		if !strings.Contains(clash, want) {
+			t.Fatalf("missing %q:\n%s", want, clash)
+		}
+	}
+
+	sb, _, err := Subscription(FormatSingbox, chainEndpoints(), opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cfg struct {
+		Outbounds []map[string]interface{} `json:"outbounds"`
+	}
+	if err := json.Unmarshal([]byte(sb), &cfg); err != nil {
+		t.Fatal(err)
+	}
+	tags := map[string]map[string]interface{}{}
+	for _, o := range cfg.Outbounds {
+		tags[o["tag"].(string)] = o
+	}
+	if g := tags[ChainRelayGroup]; g["type"] != "urltest" || g["url"] != chainRelayTestURL || g["interval"] != "5m" {
+		t.Fatalf("relay urltest group: %v", g)
+	}
+	if g := tags[ChainLandingGroup]; g["type"] != "selector" {
+		t.Fatalf("landing group stays selector: %v", g)
+	}
+
+	surge, _, _ := Subscription(FormatSurge, chainEndpoints(), opts)
+	if !strings.Contains(surge, "中转节点 = url-test, 香港 中转, url=http://www.gstatic.com/generate_204, interval=300, tolerance=50") ||
+		!strings.Contains(surge, "落地节点 = select, ") {
+		t.Fatalf("surge relay auto:\n%s", surge)
+	}
+}

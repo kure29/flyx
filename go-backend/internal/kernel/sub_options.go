@@ -61,6 +61,10 @@ type SubOptions struct {
 	// ChainHideRelays keeps relay nodes out of the node lists and groups:
 	// they are only in the relay group.
 	ChainHideRelays bool
+	// ChainRelayAuto makes the relay group an auto-select (url-test)
+	// group instead of a manual select, so clients pick the fastest
+	// relay node themselves.
+	ChainRelayAuto bool
 	// Script is JavaScript run after the other steps (see sub_script.go).
 	Script string
 	// Rules adds routing rules, DNS and the service groups in RuleGroups

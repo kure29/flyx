@@ -561,7 +561,7 @@ func proxyTypes(proxies []interface{}) map[string]string {
 //
 // Groups that take every node (include-all) are written out when relay
 // nodes are hidden, since Mihomo cannot leave them out by itself.
-func clashTemplateProfile(content string, endpoints []Endpoint, slot string, hideRelays bool) (string, error) {
+func clashTemplateProfile(content string, endpoints []Endpoint, slot string, hideRelays, relayAuto bool) (string, error) {
 	doc, err := parseClashTemplate(content)
 	if err != nil {
 		return "", err
@@ -574,7 +574,7 @@ func clashTemplateProfile(content string, endpoints []Endpoint, slot string, hid
 	if slot == TemplateShadowrocket {
 		proxies, names = shadowrocketProxies(endpoints)
 	} else {
-		proxies, names, chainGroupNodes, hidden = clashTemplateProxies(endpoints, hideRelays)
+		proxies, names, chainGroupNodes, hidden = clashTemplateProxies(endpoints, hideRelays, relayAuto)
 	}
 	expand := slot == TemplateStash || slot == TemplateShadowrocket || hidden
 	types := proxyTypes(proxies)
@@ -677,7 +677,7 @@ func expandsAnchor(groups *yaml.Node, names []string, types map[string]string) b
 // clashTemplateProxies renders Mihomo / Stash proxies, with the chain
 // groups when the chain applies; names are the nodes groups list, and
 // hidden is set when relay nodes were left out of them.
-func clashTemplateProxies(endpoints []Endpoint, hideRelays bool) (proxies []interface{}, names []string, chainNodes []interface{}, hidden bool) {
+func clashTemplateProxies(endpoints []Endpoint, hideRelays, relayAuto bool) (proxies []interface{}, names []string, chainNodes []interface{}, hidden bool) {
 	var rendered []Endpoint
 	var nodes []yamlNode
 	for _, e := range endpoints {
@@ -703,7 +703,7 @@ func clashTemplateProxies(endpoints []Endpoint, hideRelays bool) (proxies []inte
 	if chain {
 		chainNodes = []interface{}{
 			yamlNode{{"name", ChainLandingGroup}, {"type", "select"}, {"proxies", toInterfaces(landing)}},
-			yamlNode{{"name", ChainRelayGroup}, {"type", "select"}, {"proxies", toInterfaces(relay)}},
+			chainRelayClashGroup(relay, relayAuto),
 		}
 	}
 	return proxies, names, chainNodes, hidden
@@ -846,7 +846,7 @@ func asSlice(v interface{}) []interface{} {
 	return list
 }
 
-func singboxTemplateProfile(content string, endpoints []Endpoint, snell, hideRelays bool) (string, error) {
+func singboxTemplateProfile(content string, endpoints []Endpoint, snell, hideRelays, relayAuto bool) (string, error) {
 	cfg, err := parseSingboxTemplate(content)
 	if err != nil {
 		return "", err
@@ -922,7 +922,7 @@ func singboxTemplateProfile(content string, endpoints []Endpoint, snell, hideRel
 	if chain {
 		outbounds = append(outbounds,
 			map[string]interface{}{"type": "selector", "tag": ChainLandingGroup, "outbounds": landing},
-			map[string]interface{}{"type": "selector", "tag": ChainRelayGroup, "outbounds": relay})
+			chainRelaySingboxOutbound(relay, relayAuto))
 	}
 	cfg["outbounds"] = append(outbounds, nodeOutbounds...)
 	if len(wgEndpoints) > 0 {
@@ -1079,7 +1079,7 @@ func surgeListed(lines []string, listed []string) {
 	}
 }
 
-func surgeTemplateProfile(content string, endpoints []Endpoint, hideRelays bool) (string, error) {
+func surgeTemplateProfile(content string, endpoints []Endpoint, hideRelays, relayAuto bool) (string, error) {
 	if _, err := checkSurgeTemplate(content, nil); err != nil {
 		return "", err
 	}
@@ -1116,7 +1116,7 @@ func surgeTemplateProfile(content string, endpoints []Endpoint, hideRelays bool)
 		g := surgeSections(lines)["proxy group"]
 		insert(surgeSectionEnd(lines, g), []string{
 			ChainLandingGroup + " = select, " + strings.Join(landing, ", "),
-			ChainRelayGroup + " = select, " + strings.Join(relay, ", "),
+			chainRelaySurgeLine(relay, relayAuto),
 		})
 	}
 	secs := surgeSections(lines)
@@ -1141,11 +1141,11 @@ func surgeTemplateProfile(content string, endpoints []Endpoint, hideRelays bool)
 func templateProfile(slot, content string, endpoints []Endpoint, opts SubOptions) (string, error) {
 	switch slot {
 	case TemplateClash, TemplateStash, TemplateShadowrocket:
-		return clashTemplateProfile(content, endpoints, slot, opts.ChainHideRelays)
+		return clashTemplateProfile(content, endpoints, slot, opts.ChainHideRelays, opts.ChainRelayAuto)
 	case TemplateSingbox:
-		return singboxTemplateProfile(content, endpoints, opts.SingboxSnell, opts.ChainHideRelays)
+		return singboxTemplateProfile(content, endpoints, opts.SingboxSnell, opts.ChainHideRelays, opts.ChainRelayAuto)
 	case TemplateSurge:
-		return surgeTemplateProfile(content, endpoints, opts.ChainHideRelays)
+		return surgeTemplateProfile(content, endpoints, opts.ChainHideRelays, opts.ChainRelayAuto)
 	}
 	return "", fmt.Errorf("不支持的模板格式 %s", slot)
 }

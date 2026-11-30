@@ -56,6 +56,7 @@ type subPipeline struct {
 	ChainLandingOwn     bool     `json:"chainLandingOwn"`
 	ChainNoneNames      []string `json:"chainNoneNames"`
 	ChainHideRelays     bool     `json:"chainHideRelays"`
+	ChainRelayAuto      bool     `json:"chainRelayAuto"`
 	// ChainSourceFilters narrows a chain source to the nodes whose name
 	// matches; ChainDropUnused leaves the rest of its nodes out.
 	ChainSourceFilters map[int64]string `json:"chainSourceFilters,omitempty"`
@@ -80,7 +81,7 @@ func (p subPipeline) options() kernel.SubOptions {
 		Rules: p.Rules, RuleGroups: p.RuleGroups,
 		ChainLandingNames: p.ChainLandingNames, ChainRelayNames: p.ChainRelayNames,
 		ChainLandingSources: p.ChainLandingSources, ChainRelaySources: p.ChainRelaySources,
-		ChainLandingOwn: p.ChainLandingOwn, ChainNoneNames: p.ChainNoneNames, ChainHideRelays: p.ChainHideRelays,
+		ChainLandingOwn: p.ChainLandingOwn, ChainNoneNames: p.ChainNoneNames, ChainHideRelays: p.ChainHideRelays, ChainRelayAuto: p.ChainRelayAuto,
 		ChainSourceFilters: p.ChainSourceFilters, ChainDropUnused: p.ChainDropUnused,
 	}
 }
