@@ -104,6 +104,8 @@ No installation needed — open the **[FLYX Live Demo](https://kure29.github.io/
 
 ## ⭐ Support the Project (USDT)
 
+Thank you to [@AEFSX](https://github.com/AEFSX) for donating a server to FLYX.
+
 | Network | Address |
 | --- | --- |
 | **BNB (BEP20)** | `0x736f077bb3717b467d3da1576828dd6cbe089015` |

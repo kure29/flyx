@@ -114,6 +114,8 @@ curl -L https://github.com/kure29/flyx/releases/latest/download/panel_install.sh
 
 ## ⭐ 支持项目（USDT）
 
+感谢 [@AEFSX](https://github.com/AEFSX) 为 FLYX 赞助一台服务器。
+
 如果 FLYX 对你有帮助，欢迎点一颗 ⭐ Star 或请作者喝杯咖啡：
 
 | 网络 | 地址 |
