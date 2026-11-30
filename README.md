@@ -82,6 +82,7 @@ curl -L https://github.com/kure29/flyx/releases/latest/download/panel_install.sh
 
 选择 `1. 安装面板`，安装完成后访问 `http://<服务器IP>:6366`：
 - 默认账号：`admin_user` / `admin_user`（首次登录会引导修改用户名与密码）
+- 自 3.11.1 起，安装末尾可为自己的域名配置 HTTPS，使用 Caddy 自动申请和续期证书，或提供自有证书。已有面板可通过脚本的 `5. 配置 / 管理 HTTPS` 开启。[安装指南](https://kure29.github.io/flyx/guide/install)
 - 后续可在面板 **设置 → 系统与升级** 中检查更新并一键升级
 
 ### 2. 接入服务器（Node Agent）
