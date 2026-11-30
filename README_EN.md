@@ -82,6 +82,7 @@ curl -L https://github.com/kure29/flyx/releases/latest/download/panel_install.sh
 
 Select `1. Install Panel`, then visit `http://<SERVER_IP>:6366`:
 - Default credentials: `admin_user` / `admin_user` (you will be prompted to change them on first sign-in)
+- As of 3.11.1, the installer can set up HTTPS for your domain with automatic certificate issuance and renewal through Caddy or a certificate you provide. Existing panels can use the installer's HTTPS management menu. [Installation guide](https://kure29.github.io/flyx/guide/install)
 - Future upgrades can be triggered directly from **Settings → System & Upgrade**
 
 ### 2. Connect Servers (Node Agent)

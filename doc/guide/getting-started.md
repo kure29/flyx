@@ -10,7 +10,7 @@ curl -L https://github.com/kure29/flyx/releases/latest/download/panel_install.sh
 
 选 `1. 安装面板`，完成后访问 `http://服务器IP:6366`，默认账号 `admin_user` / `admin_user`，**登录后立即修改密码**。
 
-详见 [安装面板](./install.md)。
+从 3.11.1 起，安装结束时可选 [配置域名 HTTPS](./install.md#配置-https-推荐)。
 
 ## 2. 添加服务器
 
@@ -45,5 +45,5 @@ curl -L https://github.com/kure29/flyx/releases/latest/download/panel_install.sh
 **设置 → 延迟测试点** 点 **添加三网推荐**，服务器就会定时测到北京 / 上海 / 广东三网的延迟，并检测回程线路（CN2 GIA、9929、CMIN2 等），结果显示在节点和服务器卡片上。详见 [延迟与回程](./latency.md)。
 
 ::: tip 复制失败？
-浏览器只在 HTTPS 页面里完全开放复制功能。建议给面板配置域名和 HTTPS，见 [安装面板 - 反向代理](./install.md#反向代理-可选)。
+浏览器只在 HTTPS 页面里完全开放复制功能。建议给面板 [配置域名 HTTPS](./install.md#配置-https-推荐)。
 :::

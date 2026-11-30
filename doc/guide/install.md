@@ -55,7 +55,7 @@ curl -L https://github.com/kure29/flyx/releases/latest/download/panel_install.sh
 
 ### 方式一：通过 `panel_install.sh` 一键配置（推荐）
 
-安装面板时可以直接选择开启域名 HTTPS，或随时再次运行 `./panel_install.sh` 选择 **`5. 配置 / 管理 HTTPS`**：
+从 3.11.1 起，安装结束时会询问是否配置域名 HTTPS，默认跳过。已部署的面板可以下载并运行新版 `panel_install.sh`，选择 **`5. 配置 / 管理 HTTPS`**。
 
 - **自动申请证书（Let's Encrypt）**：输入已解析到本机的域名（及可选邮箱），脚本会自动生成 `Caddyfile` 与 `docker-compose.override.yml`，以 Docker 容器方式运行 Caddy 并自动续期，支持 WebSocket 与 SSE 诊断流。
 - **使用自定义证书**：支持填写自有 `.pem`/`.crt` 与 `.key` 路径以及自定义监听端口（例如 `8443` 或 `127.0.0.1:8443`，便于与 443 TCP SNI 复用共存）。
