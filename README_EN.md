@@ -102,6 +102,21 @@ No installation needed — open the **[FLYX Live Demo](https://kure29.github.io/
 
 ---
 
+## 🤝 Infrastructure Support
+
+<p align="center">
+  <a href="https://www.vultr.com/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://cdn.worldvectorlogo.com/logos/vultr.svg">
+      <img src="https://cdn.worldvectorlogo.com/logos/vultr.svg" alt="Vultr" width="180" />
+    </picture>
+  </a>
+</p>
+
+Thanks to [Vultr](https://www.vultr.com/) for providing cloud infrastructure credits through its Open Source Credits Program to support the open-source development and maintenance of FLYX.
+
+---
+
 ## ⭐ Support the Project (USDT)
 
 Thank you to [@AEFSX](https://github.com/AEFSX) for donating a server to FLYX.
