@@ -102,6 +102,12 @@ No installation needed — open the **[FLYX Live Demo](https://kure29.github.io/
 
 ---
 
+## 🤝 Infrastructure Support
+
+Thanks to [Vultr](https://www.vultr.com/) for providing cloud infrastructure credits through its Open Source Credits Program to support the open-source development and maintenance of FLYX.
+
+---
+
 ## ⭐ Support the Project (USDT)
 
 Thank you to [@AEFSX](https://github.com/AEFSX) for donating a server to FLYX.
