@@ -114,6 +114,15 @@ curl -L https://github.com/kure29/flyx/releases/latest/download/panel_install.sh
 
 ## 🤝 基础设施支持
 
+<p align="center">
+  <a href="https://www.vultr.com/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://cdn.worldvectorlogo.com/logos/vultr.svg">
+      <img src="https://cdn.worldvectorlogo.com/logos/vultr.svg" alt="Vultr" width="180" />
+    </picture>
+  </a>
+</p>
+
 感谢 [Vultr](https://www.vultr.com/) 通过其 Open Source Credits Program 为 FLYX 的开源开发与维护提供云基础设施额度支持。
 
 ---
