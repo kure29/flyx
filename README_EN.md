@@ -104,18 +104,23 @@ No installation needed — open the **[FLYX Live Demo](https://kure29.github.io/
 
 ## 🤝 Infrastructure Support
 
-<p align="center">
-  <a href="https://www.vultr.com/">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://cdn.worldvectorlogo.com/logos/vultr.svg">
-      <img src="https://cdn.worldvectorlogo.com/logos/vultr.svg" alt="Vultr" width="180" />
-    </picture>
-  </a>
-</p>
+<table>
+  <tr>
+    <td align="center" valign="middle" width="280">
+      <a href="https://www.vultr.com/">
+        <img src="https://upload.wikimedia.org/wikipedia/en/b/b6/Vultr_Logo_2026.svg" alt="Vultr" width="175" />
+      </a>
+    </td>
+    <td align="center" valign="middle" width="280">
+      <a href="https://ciallonet.works/aff.php?aff=215">
+        <img src="https://ciallonet.works/templates/lagom2/assets/img/logo/logo_small.878582245.png" alt="Ciallo Network" width="140" />
+      </a>
+    </td>
+  </tr>
+</table>
 
-Thanks to [Vultr](https://www.vultr.com/) for providing cloud infrastructure credits through its Open Source Credits Program to support the open-source development and maintenance of FLYX.
-
----
+- Thanks to [Vultr](https://www.vultr.com/) for providing cloud infrastructure credits through its Open Source Credits Program to support the open-source development and maintenance of FLYX.
+- Thanks to [Ciallo Network](https://ciallonet.works/aff.php?aff=215) for sponsoring a server for FLYX.
 
 ## ⭐ Support the Project (USDT)
 
