@@ -412,7 +412,7 @@ func TestTuneTCPFitBridgeMeasurementAndCleanScan(t *testing.T) {
 		"timeout": "#!/bin/sh\n[ \"$1\" != --foreground ] || shift\nshift\nexec \"$@\"\n",
 		"pkill":   "#!/bin/sh\nexit 1\n",
 		"iperf3":  "#!/bin/sh\nprintf '[SUM] 0.00-10.00 sec 1.10 GBytes 1000 Mbits/sec 0 sender\\n[SUM] 0.00-10.00 sec 1.10 GBytes 950 Mbits/sec receiver\\n'\n",
-		"tc":      "#!/bin/sh\nprintf 'qdisc fq 0: root refcnt 2 limit 10000p flow_limit 100p\\n'\n",
+		"tc":      "#!/bin/sh\nwhile [ $# -gt 0 ]; do\n  if [ \"$1\" = dev ]; then\n    [ \"$2\" = eth0 ] || { echo \"bad dev: '$2'\" >&2; exit 1; }\n    break\n  fi\n  shift\ndone\nprintf 'qdisc fq 0: root refcnt 2 limit 10000p flow_limit 100p\\n'\n",
 		"ip":      "#!/bin/sh\nprintf 'default via 192.0.2.1 dev eth0\\n'\n",
 	}
 	for name, body := range tools {
@@ -442,6 +442,9 @@ func TestTuneTCPFitBridgeMeasurementAndCleanScan(t *testing.T) {
 		t.Fatalf("measurement: %+v %v\n%s", s, err, out)
 	}
 	out, err = run("sweep", "1000", "50")
+	if strings.Contains(out, "unbound variable") {
+		t.Fatalf("unbound variable in bridge output:\n%s", out)
+	}
 	var exit *exec.ExitError
 	if !errors.As(err, &exit) || exit.ExitCode() != 3 || !strings.Contains(out, "FLYX_SWEEP_NO_KNEE=1") {
 		t.Fatalf("clean scan: %v\n%s", err, out)

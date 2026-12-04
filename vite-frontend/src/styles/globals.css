@@ -837,3 +837,7 @@ html {
   }
 }
 
+/* Keep portalled Radix poppers (DropdownMenu, Select) above cards, sticky bars, and dialogs. */
+[data-radix-popper-content-wrapper] {
+  z-index: 60 !important;
+}

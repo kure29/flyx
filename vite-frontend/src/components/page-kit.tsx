@@ -266,6 +266,7 @@ export function PageToolbar({
               {actions.map((a) => (
                 <DropdownItem
                   key={a.key}
+                  closeOnSelect
                   className={a.disabled ? "pointer-events-none opacity-50" : ""}
                   color={a.danger ? "danger" : "default"}
                   onPress={a.disabled ? undefined : a.onPress}
