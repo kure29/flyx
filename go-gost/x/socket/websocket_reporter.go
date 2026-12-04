@@ -1801,15 +1801,25 @@ func getNetworkStats() NetworkStats {
 	ioCounters, err := psnet.IOCounters(true)
 	if err != nil {
 		fmt.Printf("获取网络统计失败: %v\n", err)
+		stats.BytesReceived = lastNetBytesReceived
+		stats.BytesTransmitted = lastNetBytesTransmitted
 		return stats
 	}
 
+	matched := 0
 	for _, io := range ioCounters {
 		if virtualInterface(io.Name) {
 			continue
 		}
+		matched++
 		stats.BytesReceived += io.BytesRecv
 		stats.BytesTransmitted += io.BytesSent
+	}
+
+	if matched == 0 && (lastNetBytesReceived > 0 || lastNetBytesTransmitted > 0) {
+		stats.BytesReceived = lastNetBytesReceived
+		stats.BytesTransmitted = lastNetBytesTransmitted
+		return stats
 	}
 
 	if lastNetBytesReceived > 0 && stats.BytesReceived >= lastNetBytesReceived {
