@@ -105,7 +105,7 @@ export const SortableItem = ({
         })
       : undefined,
     transition: isDragging ? undefined : transition || undefined,
-    opacity: isDragging ? 0.5 : 1,
+    opacity: isDragging ? 0.5 : undefined,
     willChange: isDragging ? "transform" : undefined,
   };
 
