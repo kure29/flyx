@@ -801,6 +801,11 @@ func importNodes(tx *gorm.DB, nodes []model.NodeBackup, now int64) (int, error) 
 func importTunnels(tx *gorm.DB, tunnels []model.TunnelBackup, now int64) (int, error) {
 	count := 0
 	for _, t := range tunnels {
+		// A restore can replace the topology under an existing ID. Re-enroll
+		// DNS explicitly once the restored entry addresses have been verified.
+		if err := tx.Delete(&model.TunnelEntryFailover{}, "tunnel_id = ?", t.ID).Error; err != nil {
+			return count, err
+		}
 		item := model.Tunnel{
 			ID:              t.ID,
 			Name:            t.Name,

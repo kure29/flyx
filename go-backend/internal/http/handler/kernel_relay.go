@@ -34,6 +34,7 @@ type relayView struct {
 	RemoteAddr    string              `json:"remoteAddr"`
 	Entries       []repo.ForwardEntry `json:"entries"`
 	CreatedTime   int64               `json:"createdTime"`
+	failoverHost  string
 	// Latency is the line's last measurement (relay_latency.go).
 	Latency *relayLatency `json:"latency,omitempty"`
 }
@@ -75,6 +76,10 @@ func (h *Handler) relayViews(inboundID int64) ([]relayView, error) {
 		return nil, err
 	}
 	out := make([]relayView, 0, len(rows))
+	var domains map[int64]string
+	if len(rows) > 0 {
+		domains, _ = h.repo.EntryFailoverDomains()
+	}
 	for _, rw := range rows {
 		v := relayView{
 			ID:            rw.ID,
@@ -98,10 +103,38 @@ func (h *Handler) relayViews(inboundID int64) ([]relayView, error) {
 			if entries, err := h.repo.ForwardEntries(rw.ForwardID, rw.TunnelID); err == nil && entries != nil {
 				v.Entries = entries
 			}
+			if domain := domains[rw.TunnelID]; domain != "" && v.ShareHost == "" &&
+				len(v.Entries) > 1 && h.forwardUsesSharedEntryPort(rw.ForwardID, rw.TunnelID, v.Entries[0].Port) {
+				v.failoverHost = domain
+			}
 		}
 		out = append(out, v)
 	}
 	return out, nil
+}
+
+func (h *Handler) forwardUsesSharedEntryPort(forwardID, tunnelID int64, port int) bool {
+	ids, err := h.repo.TunnelEntryNodeIDs(tunnelID)
+	if err != nil || len(ids) < 2 {
+		return false
+	}
+	ports, err := h.repo.ListForwardPorts(forwardID)
+	if err != nil || len(ports) != len(ids) {
+		return false
+	}
+	byNode := make(map[int64]int, len(ports))
+	for _, entry := range ports {
+		if strings.TrimSpace(entry.InIP) != "" {
+			return false
+		}
+		byNode[entry.NodeID] = entry.Port
+	}
+	for _, id := range ids {
+		if byNode[id] != port {
+			return false
+		}
+	}
+	return true
 }
 
 func (h *Handler) inboundRelayList(w http.ResponseWriter, r *http.Request) {
@@ -576,9 +609,13 @@ func (h *Handler) inboundEndpointsForUser(rows []model.NodeInbound, user *kernel
 			if !rel.ForwardExists || rel.ForwardStatus != 1 {
 				continue
 			}
-			for i, entry := range rel.Entries {
+			entries := rel.Entries
+			if rel.failoverHost != "" && len(entries) > 0 {
+				entries = []repo.ForwardEntry{{Host: rel.failoverHost, Port: entries[0].Port}}
+			}
+			for i, entry := range entries {
 				name := rel.Name
-				if len(rel.Entries) > 1 {
+				if len(entries) > 1 {
 					name = fmt.Sprintf("%s %d", rel.Name, i+1)
 				}
 				host := entry.Host

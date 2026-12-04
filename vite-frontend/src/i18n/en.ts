@@ -3,6 +3,21 @@
  * Supports `{var}` placeholder interpolation via `t(key, vars)`.
  */
 export const EN_DICT: Record<string, string> = {
+  入口自动切换: "Entry Failover",
+  入口域名: "Entry hostname",
+  "TCP 探测端口": "TCP probe port",
+  "使用一条专用的 Cloudflare DNS-only A 记录。当前入口连续两次 TCP 探测失败后，才切换到健康的备用入口。":
+    "Use a dedicated Cloudflare DNS-only A record. The panel switches to a healthy standby after two consecutive TCP probe failures on the current entry.",
+  留空保留已保存的令牌: "Leave blank to keep the saved token",
+  填写在所有入口使用相同端口的一条启用转发规则:
+    "Use the port of an enabled forward that listens on the same port on every entry",
+  读取入口切换配置失败: "Could not load entry failover settings",
+  "当前 DNS 入口": "Current DNS entry",
+  最近检查: "Last checked",
+  最近切换: "Last switched",
+  刷新状态: "Refresh status",
+  可达: "Reachable",
+  不可达: "Unreachable",
   // ─── Common & Shared UI ─────────────────────────────────────────────
   "正在加载...": "Loading...",
   "加载时间比平时长，可能是网络不稳定或面板没有响应":
