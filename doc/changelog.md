@@ -4,6 +4,17 @@
 
 完整的提交记录见 [GitHub Releases](https://github.com/kure29/flyx/releases)。
 
+## 3.12.0
+
+2026-12-05
+
+- **隧道多入口 DNS 自动切换**：多入口隧道支持配置 Cloudflare 专用入口域名与 API Token，面板持续探测各入口的 IPv4 TCP 端口，当前入口连续两次失败且备用入口连续两次成功时自动更新 A 记录；共享同端口的中转订阅刷新后自动使用该入口域名（[#29](https://github.com/kure29/flyx/pull/29)）。见 [隧道与转发规则](./guide/forward.md#入口自动切换)。
+- **链式代理中转节点组自动测速**：编辑订阅的「链式代理」新增「中转节点自动测速」开关，开启后「中转节点」策略组自动输出为 `url-test` / `urltest`（Clash / Mihomo、sing-box、Surge），自动选择延迟最低的中转入口而无需手动切换（[#32](https://github.com/kure29/flyx/pull/32)）。见 [分流规则与链式代理](./guide/subscription-rules.md#链式代理)。
+- **节点流量统计异常峰值修复**：后端与节点 Agent 协同处理网卡计数器归零、瞬时采集失败或重启跳变等边界情况，防止统计出不存在的流量暴增峰值（[#35](https://github.com/kure29/flyx/issues/35)、[#36](https://github.com/kure29/flyx/pull/36)）。
+- **TCP 调优脚本（tcpfit）修复**：修复节点 Agent 的 `tcpfit` 桥接脚本中 `iface` 变量遮蔽导致网卡识别与出向整形校验失败的问题（[#34](https://github.com/kure29/flyx/issues/34)、[#36](https://github.com/kure29/flyx/pull/36)）。
+- **界面交互与移动端布局修复**：提高下拉菜单弹层层级，修复服务器卡片遮挡下拉菜单的问题（[#26](https://github.com/kure29/flyx/issues/26)）；重构窄屏/手机版工具栏排布与样式，修复节点页、服务器页等分类筛选与「新建服务器 / 新建入站」按钮错行不对齐的问题（[#37](https://github.com/kure29/flyx/pull/37)）。
+- **升级**：升级面板即可使用多入口 DNS 自动切换、链式代理中转自动测速、后端流量峰值防护与界面修复；**如需获得节点侧流量采集容错与 TCP 调优脚本修复，请同步升级节点 Agent**（未升级的旧版 Agent 仍可正常运行）。
+
 ## 3.11.1
 
 2026-11-30

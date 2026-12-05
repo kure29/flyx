@@ -175,7 +175,7 @@ async function answer(config: InternalAxiosRequestConfig) {
   }
 
   if (bare === "node/install") {
-    const version = "3.11.1";
+    const version = "3.12.0";
     const addr = "panel.demo.flyx.dev:6365";
     const secret = "demo8f2c4a9e1b7d3f6a0c5e2b8d4f1a";
     const makeDocker = (priv: boolean) =>
