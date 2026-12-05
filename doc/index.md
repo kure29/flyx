@@ -29,9 +29,9 @@ features:
   - title: 多内核节点与 443 端口复用
     details: 按服务器安装 Xray、sing-box、Snell v4 / v5 与 Mieru，一键创建 VLESS Reality、Hysteria2（端口跳跃 / Salamander 混淆）、TUIC、AnyTLS、NaïveProxy、ShadowTLS、Shadowsocks / SS2022 等入站；内置 Agent 原生 TCP SNI 443 端口复用，可与面板 HTTPS 共用 443。
   - title: 灵活中转与转发
-    details: 支持 TCP / UDP 端口转发、隧道转发与多跳链路，内置 GOST / realm / nftables 引擎；中转线路自动进入订阅，支持入站白名单与真实客户端 IP。
+    details: 支持 TCP / UDP 端口转发、隧道转发、多跳链路与多入口 DNS 自动切换，内置 GOST / realm / nftables 引擎；中转线路自动进入订阅，支持入站白名单与真实客户端 IP。
   - title: Sub-Store 风格订阅
-    details: 节点组支持独立勾选落地直连与中转线路，统一筛选、改名与脚本加工；多订阅支持独立订阅分组、标签分类、置顶、跨节点在线 IP 限制、拉取记录审计与批量管理，自动适配主流客户端。
+    details: 节点组支持独立勾选落地直连与中转线路，统一筛选、改名与脚本加工；链式代理支持中转节点自动测速，多订阅支持独立订阅分组、标签分类、置顶、跨节点在线 IP 限制、拉取记录审计与批量管理，自动适配主流客户端。
   - title: 轻量多用户
     details: 管理员可创建普通用户并分别分配中转隧道配额与分享订阅（两者分开计算）；普通用户登录后仅见精简门户，超额或到期自动暂停转发，重置后自动恢复。
   - title: 延迟监控与三网回程
