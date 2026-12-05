@@ -582,7 +582,7 @@ export function KernelPanel({
         onSearch={kernels.length > 0 ? setSearch : undefined}
       >
         {kernels.length > 0 && (typeCounts.length > 1 || issueCount > 0) && (
-          <div className="flex flex-wrap items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1 lg:flex-wrap">
             <button
               className={`h-7 rounded-md px-2.5 text-xs font-medium transition-colors ${
                 filter === "all"

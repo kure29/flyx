@@ -1375,7 +1375,7 @@ export default function InboundPage() {
                       onChange={setStatusFilter}
                     />
                   )}
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <ToolbarButton
                       active={relayFilter === "relayed"}
                       onPress={() =>

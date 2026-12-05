@@ -635,6 +635,74 @@ body {
   font-size: 1rem;
 }
 
+.h5-shell .page-toolbar-more {
+  height: 2.5rem;
+  min-width: 2.25rem;
+  justify-content: center;
+  border-radius: 0.75rem;
+  background-color: var(--content1);
+}
+
+.dark .h5-shell .page-toolbar-more {
+  background-color: var(--default-50);
+}
+
+.h5-shell .page-toolbar-primary {
+  height: 2.5rem;
+  border-radius: 0.75rem;
+  padding-left: 0.875rem;
+  padding-right: 0.875rem;
+}
+
+.h5-shell .toolbar-select select {
+  border-color: var(--divider);
+  border-radius: 0.5rem;
+  background-color: var(--content1);
+}
+
+.dark .h5-shell .toolbar-select select {
+  background-color: var(--default-50);
+}
+
+.h5-shell .toolbar-btn {
+  border: 1px solid var(--divider);
+  border-radius: 0.5rem;
+  background-color: var(--content1);
+  font-size: 0.75rem;
+}
+
+.dark .h5-shell .toolbar-btn {
+  background-color: var(--default-50);
+}
+
+.h5-shell .toolbar-btn[data-active="true"] {
+  border-color: var(--foreground);
+  background-color: var(--foreground);
+  color: var(--background);
+}
+
+.dark .h5-shell .toolbar-btn[data-active="true"] {
+  border-color: var(--default-300);
+  background-color: var(--default-200);
+  color: var(--foreground);
+}
+
+.h5-shell .view-mode-switch {
+  border-color: transparent;
+  border-radius: 0.5rem;
+  background-color: var(--default-200);
+}
+
+.dark .h5-shell .view-mode-switch {
+  background-color: var(--default-100);
+}
+
+@media (max-width: 1023px) {
+  .page-toolbar-controls > .view-mode-switch:last-child {
+    margin-left: auto;
+  }
+}
+
 /* Sticky bars sit on the grey page, not on white. */
 .h5-shell .phone-sticky-bar {
   background-color: var(--default-100);
