@@ -1971,7 +1971,7 @@ export default function NodePage({
 
       {activeTab === "local" && localNodes.length > 0 && (
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex max-w-full min-w-0 flex-wrap items-center gap-1.5">
             <FilterPills
               ariaLabel={tr("按状态筛选")}
               className="mb-0"
@@ -2052,37 +2052,45 @@ export default function NodePage({
               </>
             )}
           </div>
-          <div className="flex items-center gap-2.5">
-            {!loading && (
-              <span className="hidden items-center gap-1.5 text-xs tabular-nums text-default-400 md:inline-flex">
-                <span>↑ {formatSpeed(localSummary.totalUp)}</span>
-                <span>↓ {formatSpeed(localSummary.totalDown)}</span>
-                <span className="text-divider">·</span>
-                <span>
-                  {tr("本月")} {formatFlow(localSummary.totalMonthBytes)}
+          {(!loading || (isGroupedDisplay && nodeDisplayGroups.length > 1)) && (
+            <div
+              className={`${
+                isGroupedDisplay && nodeDisplayGroups.length > 1
+                  ? "flex"
+                  : "hidden md:flex"
+              } items-center gap-2.5`}
+            >
+              {!loading && (
+                <span className="hidden items-center gap-1.5 text-xs tabular-nums text-default-400 md:inline-flex">
+                  <span>↑ {formatSpeed(localSummary.totalUp)}</span>
+                  <span>↓ {formatSpeed(localSummary.totalDown)}</span>
+                  <span className="text-divider">·</span>
+                  <span>
+                    {tr("本月")} {formatFlow(localSummary.totalMonthBytes)}
+                  </span>
                 </span>
-              </span>
-            )}
-            {isGroupedDisplay && nodeDisplayGroups.length > 1 && (
-              <ToolbarButton
-                onPress={() =>
-                  setManyGroupsCollapsed(
-                    nodeGroupCollapseIds,
-                    !allNodeGroupsCollapsed,
-                  )
-                }
-              >
-                {allNodeGroupsCollapsed ? (
-                  <ChevronsUpDown className="h-3.5 w-3.5" />
-                ) : (
-                  <ChevronsDownUp className="h-3.5 w-3.5" />
-                )}
-                <span>
-                  {allNodeGroupsCollapsed ? tr("全部展开") : tr("全部折叠")}
-                </span>
-              </ToolbarButton>
-            )}
-          </div>
+              )}
+              {isGroupedDisplay && nodeDisplayGroups.length > 1 && (
+                <ToolbarButton
+                  onPress={() =>
+                    setManyGroupsCollapsed(
+                      nodeGroupCollapseIds,
+                      !allNodeGroupsCollapsed,
+                    )
+                  }
+                >
+                  {allNodeGroupsCollapsed ? (
+                    <ChevronsUpDown className="h-3.5 w-3.5" />
+                  ) : (
+                    <ChevronsDownUp className="h-3.5 w-3.5" />
+                  )}
+                  <span>
+                    {allNodeGroupsCollapsed ? tr("全部展开") : tr("全部折叠")}
+                  </span>
+                </ToolbarButton>
+              )}
+            </div>
+          )}
         </div>
       )}
 
