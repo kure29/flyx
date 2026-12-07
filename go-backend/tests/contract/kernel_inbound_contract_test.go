@@ -153,8 +153,8 @@ func TestKernelInboundLifecycleContract(t *testing.T) {
 			t.Fatalf("auto port create: %+v", auto)
 		}
 		port := mustQueryInt(t, r, `SELECT port FROM node_inbound WHERE name = 'ss'`)
-		if port < 20000 || port >= 60000 {
-			t.Fatalf("auto port out of range: %d", port)
+		if port < 30000 || port > 30010 {
+			t.Fatalf("auto port out of node range 30000-30010: %d", port)
 		}
 		bad := kernelContractPost(t, router, admin, "/api/v1/inbound/create",
 			`{"nodeId":`+jsonInt64(nodeID)+`,"kernelType":"xray","name":"bad","protocol":"vless","port":9000,"transport":{"type":"ws"},"security":{"type":"reality"}}`)

@@ -953,17 +953,141 @@ func boolToInt(b bool) int {
 	return 0
 }
 
+func parseInboundPortCandidates(spec string) []int {
+	spec = strings.TrimSpace(spec)
+	if spec == "" {
+		return nil
+	}
+	var seen [65536]bool
+	count := 0
+	for _, part := range strings.Split(spec, ",") {
+		part = strings.TrimSpace(part)
+		if part == "" {
+			continue
+		}
+		if strings.Contains(part, "-") {
+			bounds := strings.SplitN(part, "-", 2)
+			if len(bounds) != 2 {
+				continue
+			}
+			start, err1 := strconv.Atoi(strings.TrimSpace(bounds[0]))
+			end, err2 := strconv.Atoi(strings.TrimSpace(bounds[1]))
+			if err1 != nil || err2 != nil || start < 1 || start > 65535 || end < 1 || end > 65535 {
+				continue
+			}
+			if end < start {
+				start, end = end, start
+			}
+			for p := start; p <= end; p++ {
+				if !seen[p] {
+					seen[p] = true
+					count++
+				}
+			}
+			continue
+		}
+		p, err := strconv.Atoi(part)
+		if err != nil || p < 1 || p > 65535 {
+			continue
+		}
+		if !seen[p] {
+			seen[p] = true
+			count++
+		}
+	}
+	if count == 0 {
+		return nil
+	}
+	out := make([]int, 0, count)
+	for p := 1; p <= 65535; p++ {
+		if seen[p] {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+func (h *Handler) inboundOccupiedPortSet(nodeID, excludeInboundID int64) (map[int]bool, error) {
+	occupied, err := h.repo.GetUsedPortsOnNodeExcludingInbound(nodeID, excludeInboundID)
+	if err != nil {
+		return nil, err
+	}
+	others, err := h.repo.ListNodeInboundsByNode(nodeID)
+	if err != nil {
+		return nil, err
+	}
+	for _, row := range others {
+		if row.ID == excludeInboundID {
+			continue
+		}
+		if in, err := inboundFromModel(row); err == nil {
+			if bp := in.Settings.BackendPort; bp > 0 {
+				occupied[bp] = true
+			}
+			if lo, hi := in.HopRange(); lo > 0 {
+				for p := lo; p <= hi; p++ {
+					occupied[p] = true
+				}
+			}
+		}
+	}
+	return occupied, nil
+}
+
 func (h *Handler) pickFreeInboundPort(nodeID, excludeInboundID int64) (int, error) {
-	for i := 0; i < 64; i++ {
-		port := 20000 + rand.Intn(40000)
-		// Leave Protocol empty so random port picking avoids both TCP and UDP occupants.
-		msg, err := h.inboundPortConflict(nodeID, "", kernel.Inbound{Port: port}, excludeInboundID)
-		if err != nil {
-			return 0, err
+	spec, err := h.repo.GetNodePortRange(nodeID)
+	if err != nil {
+		return 0, err
+	}
+	spec = strings.TrimSpace(spec)
+	var candidates []int
+	if spec == "" {
+		candidates = make([]int, 40000)
+		for i := range candidates {
+			candidates[i] = 20000 + i
 		}
-		if msg == "" {
-			return port, nil
+	} else {
+		candidates = parseInboundPortCandidates(spec)
+		if len(candidates) == 0 {
+			return 0, fmt.Errorf("服务器端口范围（%s）无效，请检查服务器设置或手动指定端口", spec)
 		}
+	}
+
+	occupied, err := h.inboundOccupiedPortSet(nodeID, excludeInboundID)
+	if err != nil {
+		return 0, err
+	}
+
+	var high, low []int
+	for _, p := range candidates {
+		if occupied[p] {
+			continue
+		}
+		if p >= 1024 {
+			high = append(high, p)
+		} else {
+			low = append(low, p)
+		}
+	}
+
+	for _, pool := range [][]int{high, low} {
+		// Partial Fisher-Yates shuffle picks uniformly at random without repeats.
+		for i := 0; i < len(pool); i++ {
+			j := i + rand.Intn(len(pool)-i)
+			pool[i], pool[j] = pool[j], pool[i]
+			port := pool[i]
+			// Leave Protocol empty so random port picking avoids both TCP and UDP occupants.
+			msg, err := h.inboundPortConflict(nodeID, "", kernel.Inbound{Port: port}, excludeInboundID)
+			if err != nil {
+				return 0, err
+			}
+			if msg == "" {
+				return port, nil
+			}
+		}
+	}
+	if spec != "" {
+		return 0, fmt.Errorf("服务器端口范围（%s）内未找到可用端口，请手动指定", spec)
 	}
 	return 0, errors.New("未找到可用端口，请手动指定")
 }

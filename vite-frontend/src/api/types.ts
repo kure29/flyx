@@ -4,6 +4,7 @@ export interface NodeApiItem {
   id: number;
   name: string;
   status: number;
+  port?: string;
   forwardMode?: "agent" | "nftables";
   sshConfig?: NodeSshConfigApiItem | null;
   inx?: number;
