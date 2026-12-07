@@ -4,6 +4,15 @@
 
 完整的提交记录见 [GitHub Releases](https://github.com/kure29/flyx/releases)。
 
+## 3.12.1
+
+2026-12-07
+
+- **Mihomo 订阅放行 VLESS XHTTP 与 Snell v1–v6**：Clash / Mihomo 订阅（`format=clash`）现在完整输出自建与导入的 **VLESS + XHTTP**（`network: xhttp`、`xhttp-opts`）以及 **Snell v1–v6**（含 v6 `mode: unshaped` 与 Snell + ShadowTLS 的 `obfs-opts`）；Stash（含模板）与 Shadowrocket 继续过滤 Mihomo 专用项以保持兼容（[#39](https://github.com/kure29/flyx/issues/39)、[#43](https://github.com/kure29/flyx/pull/43)）。见 [订阅与分享](./guide/subscription.md) 与 [内核与协议](./guide/kernels.md#客户端和出站)。
+- **新建入站按服务器端口范围自动分配端口**：新建或编辑入站留空端口随机分配时，后端改为从所选服务器配置的「可用端口」范围内挑选未占用端口（支持逗号分隔的单端口与区间，优先分配 `≥1024` 端口），不再固定在 `20000-59999` 随机；前端端口输入框同步展示当前服务器的端口范围，并在手动填写范围外端口时给出非阻塞提醒（[#40](https://github.com/kure29/flyx/pull/40)）。
+- **节点 Agent（GOST）稳定性与兼容性修复**：修复 `mtls` / `mtcp` / `mws`(`mwss`) 多路复用 Dialer 的域名会话 key 不一致与并发重连竞争问题（避免建连后 0 字节立即断开报 `unrecognized connection`）；在 Go 1.25 下默认禁用 TCP listener 的 MPTCP 监听（与上游 GOST 3.3.3 一致）；将 `listener/tls` 的 `silentTLSListener` 改为异步握手并输出 Debug 握手日志，避免慢连接或非 TLS 探测阻塞其他客户端接入（[#41](https://github.com/kure29/flyx/pull/41)）。
+- **升级**：升级面板即可使用按服务器端口范围自动分配入站端口以及 Mihomo 订阅的 VLESS XHTTP / Snell v1–v6 输出；**如需获得节点侧 GOST 多路复用重连、默认禁用 MPTCP 与异步 TLS 握手修复，请同步升级节点 Agent**（未升级的旧版 Agent 仍可正常运行）。
+
 ## 3.12.0
 
 2026-12-05
