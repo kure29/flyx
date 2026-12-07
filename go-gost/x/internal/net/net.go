@@ -5,12 +5,25 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"os"
 	"runtime"
 	"strings"
 	"syscall"
 
 	"github.com/vishvananda/netns"
 )
+
+func init() {
+	// Disable Multipath TCP by default on Go 1.24+ (CVE-2026-98432 / NAT compat).
+	// Listeners opt in explicitly via their "mptcp" metadata.
+	if v := os.Getenv("GODEBUG"); !strings.Contains(v, "multipathtcp") {
+		if v == "" {
+			os.Setenv("GODEBUG", "multipathtcp=0")
+		} else {
+			os.Setenv("GODEBUG", v+",multipathtcp=0")
+		}
+	}
+}
 
 type SetBuffer interface {
 	SetReadBuffer(bytes int) error

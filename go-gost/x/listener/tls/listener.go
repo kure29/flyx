@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/tls"
 	"net"
+	"sync"
 	"time"
 
 	"github.com/go-gost/core/limiter"
@@ -53,6 +54,7 @@ func (l *tlsListener) Init(md md.Metadata) (err error) {
 	}
 
 	lc := net.ListenConfig{}
+	lc.SetMultipathTCP(false)
 	if l.md.mptcp {
 		lc.SetMultipathTCP(true)
 		l.logger.Debugf("mptcp enabled: %v", lc.MultipathTCP())
@@ -100,44 +102,113 @@ func (l *tlsListener) Close() error {
 	return l.ln.Close()
 }
 
-// silentTLSListener 是一个自定义的TLS监听器，对非TLS连接静默处理
+// silentTLSListener runs TLS handshakes concurrently so stalled or non-TLS
+// connections do not block Accept() for other clients.
 type silentTLSListener struct {
 	net.Listener
-	config *tls.Config
-	logger logger.Logger
+	config    *tls.Config
+	logger    logger.Logger
+	cqueue    chan net.Conn
+	errChan   chan error
+	ctx       context.Context
+	cancel    context.CancelFunc
+	closeOnce sync.Once
 }
 
 func newSilentTLSListener(inner net.Listener, config *tls.Config, logger logger.Logger) net.Listener {
-	return &silentTLSListener{
+	ctx, cancel := context.WithCancel(context.Background())
+	l := &silentTLSListener{
 		Listener: inner,
 		config:   config,
 		logger:   logger,
+		cqueue:   make(chan net.Conn, 128),
+		errChan:  make(chan error, 1),
+		ctx:      ctx,
+		cancel:   cancel,
+	}
+	go l.acceptLoop()
+	return l
+}
+
+func (l *silentTLSListener) acceptLoop() {
+	sem := make(chan struct{}, 256)
+	for {
+		conn, err := l.Listener.Accept()
+		if err != nil {
+			select {
+			case l.errChan <- err:
+			default:
+			}
+			close(l.errChan)
+			return
+		}
+
+		select {
+		case sem <- struct{}{}:
+		case <-l.ctx.Done():
+			conn.Close()
+			return
+		default:
+			conn.Close()
+			if l.logger != nil {
+				l.logger.Warnf("tls handshake queue is full, client %s discarded", conn.RemoteAddr())
+			}
+			continue
+		}
+
+		go func(c net.Conn) {
+			defer func() { <-sem }()
+
+			hsCtx, hsCancel := context.WithTimeout(l.ctx, 10*time.Second)
+			defer hsCancel()
+
+			tlsConn := tls.Server(c, l.config)
+			if err := tlsConn.HandshakeContext(hsCtx); err != nil {
+				if l.logger != nil {
+					l.logger.Debugf("tls handshake %s: %v", c.RemoteAddr(), err)
+				}
+				c.Close()
+				return
+			}
+
+			if l.ctx.Err() != nil {
+				tlsConn.Close()
+				return
+			}
+			select {
+			case l.cqueue <- tlsConn:
+			case <-l.ctx.Done():
+				tlsConn.Close()
+			}
+		}(conn)
 	}
 }
 
 func (l *silentTLSListener) Accept() (net.Conn, error) {
+	select {
+	case conn := <-l.cqueue:
+		return conn, nil
+	case err, ok := <-l.errChan:
+		if !ok {
+			return nil, net.ErrClosed
+		}
+		return nil, err
+	case <-l.ctx.Done():
+		return nil, net.ErrClosed
+	}
+}
+
+func (l *silentTLSListener) Close() error {
+	l.closeOnce.Do(func() {
+		l.cancel()
+	})
+	err := l.Listener.Close()
 	for {
-		conn, err := l.Listener.Accept()
-		if err != nil {
-			return nil, err
-		}
-
-		// 创建TLS连接
-		tlsConn := tls.Server(conn, l.config)
-
-		// 设置握手超时
-		tlsConn.SetDeadline(time.Now().Add(10 * time.Second))
-
-		// 尝试TLS握手
-		if err := tlsConn.Handshake(); err != nil {
-
+		select {
+		case conn := <-l.cqueue:
 			conn.Close()
-			continue // 继续接受下一个连接
+		default:
+			return err
 		}
-
-		// 清除超时设置
-		tlsConn.SetDeadline(time.Time{})
-
-		return tlsConn, nil
 	}
 }

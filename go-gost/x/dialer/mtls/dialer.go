@@ -56,30 +56,44 @@ func (d *mtlsDialer) Multiplex() bool {
 }
 
 func (d *mtlsDialer) Dial(ctx context.Context, addr string, opts ...dialer.DialOption) (conn net.Conn, err error) {
+	var options dialer.DialOptions
+	for _, opt := range opts {
+		opt(&options)
+	}
+	key := options.Host
+	if key == "" {
+		key = addr
+	}
+
 	d.sessionMutex.Lock()
 	defer d.sessionMutex.Unlock()
 	if d.retired {
 		return nil, net.ErrClosed
 	}
 
-	session, ok := d.sessions[addr]
+	session, ok := d.sessions[key]
 	if session != nil && session.IsClosed() {
-		delete(d.sessions, addr) // session is dead
+		// A session still waiting for its handshake is not dead: its conn
+		// belongs to the request that dialed it, whose Handshake either
+		// builds the session on it or closes it. Only an established
+		// session's base conn is closed here.
+		if session.session != nil {
+			session.Close()
+			if session.conn != nil {
+				session.conn.Close()
+			}
+		}
+		delete(d.sessions, key)
 		ok = false
 	}
 	if !ok {
-		var options dialer.DialOptions
-		for _, opt := range opts {
-			opt(&options)
-		}
-
 		conn, err = options.Dialer.Dial(ctx, "tcp", addr)
 		if err != nil {
 			return
 		}
 
 		session = &muxSession{conn: conn}
-		d.sessions[addr] = session
+		d.sessions[key] = session
 	}
 
 	return session.conn, err
@@ -106,14 +120,23 @@ func (d *mtlsDialer) Handshake(ctx context.Context, conn net.Conn, options ...di
 
 	session, ok := d.sessions[opts.Addr]
 	if session != nil && session.conn != conn {
-		conn.Close()
-		return nil, errors.New("mtls: unrecognized connection")
+		// Another Dial registered a conn of its own while this one waited
+		// for the lock. If it has become a live session, use that and drop
+		// this conn; otherwise build the session on this conn, and the other
+		// request's Handshake will find it here and use it.
+		if session.IsClosed() {
+			ok = false
+		} else {
+			conn.Close()
+		}
 	}
 
 	if !ok || session.session == nil {
 		s, err := d.initSession(ctx, conn)
 		if err != nil {
-			d.logger.Error(err)
+			if d.logger != nil {
+				d.logger.Error(err)
+			}
 			conn.Close()
 			delete(d.sessions, opts.Addr)
 			return nil, err

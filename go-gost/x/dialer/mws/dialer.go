@@ -70,30 +70,44 @@ func (d *mwsDialer) Multiplex() bool {
 }
 
 func (d *mwsDialer) Dial(ctx context.Context, addr string, opts ...dialer.DialOption) (conn net.Conn, err error) {
+	var options dialer.DialOptions
+	for _, opt := range opts {
+		opt(&options)
+	}
+	key := options.Host
+	if key == "" {
+		key = addr
+	}
+
 	d.sessionMutex.Lock()
 	defer d.sessionMutex.Unlock()
 	if d.retired {
 		return nil, net.ErrClosed
 	}
 
-	session, ok := d.sessions[addr]
+	session, ok := d.sessions[key]
 	if session != nil && session.IsClosed() {
-		delete(d.sessions, addr) // session is dead
+		// A session still waiting for its handshake is not dead: its conn
+		// belongs to the request that dialed it, whose Handshake either
+		// builds the session on it or closes it. Only an established
+		// session's base conn is closed here.
+		if session.session != nil {
+			session.Close()
+			if session.conn != nil {
+				session.conn.Close()
+			}
+		}
+		delete(d.sessions, key)
 		ok = false
 	}
 	if !ok {
-		var options dialer.DialOptions
-		for _, opt := range opts {
-			opt(&options)
-		}
-
 		conn, err = options.Dialer.Dial(ctx, "tcp", addr)
 		if err != nil {
 			return
 		}
 
 		session = &muxSession{conn: conn}
-		d.sessions[addr] = session
+		d.sessions[key] = session
 	}
 
 	return session.conn, err
@@ -106,10 +120,13 @@ func (d *mwsDialer) Handshake(ctx context.Context, conn net.Conn, options ...dia
 		option(opts)
 	}
 
-	log := d.options.Logger.WithFields(map[string]any{
-		"local":  conn.LocalAddr().String(),
-		"remote": conn.RemoteAddr().String(),
-	})
+	log := d.options.Logger
+	if log != nil {
+		log = log.WithFields(map[string]any{
+			"local":  conn.LocalAddr().String(),
+			"remote": conn.RemoteAddr().String(),
+		})
+	}
 
 	d.sessionMutex.Lock()
 	defer d.sessionMutex.Unlock()
@@ -120,10 +137,15 @@ func (d *mwsDialer) Handshake(ctx context.Context, conn net.Conn, options ...dia
 
 	session, ok := d.sessions[opts.Addr]
 	if session != nil && session.conn != conn {
-		err := errors.New("mws: unrecognized connection")
-		log.Error(err)
-		conn.Close()
-		return nil, err
+		// Another Dial registered a conn of its own while this one waited
+		// for the lock. If it has become a live session, use that and drop
+		// this conn; otherwise build the session on this conn, and the other
+		// request's Handshake will find it here and use it.
+		if session.IsClosed() {
+			ok = false
+		} else {
+			conn.Close()
+		}
 	}
 
 	if !ok || session.session == nil {
@@ -133,7 +155,9 @@ func (d *mwsDialer) Handshake(ctx context.Context, conn net.Conn, options ...dia
 		}
 		s, err := d.initSession(ctx, host, conn, log)
 		if err != nil {
-			log.Error(err)
+			if log != nil {
+				log.Error(err)
+			}
 			conn.Close()
 			delete(d.sessions, opts.Addr)
 			return nil, err
@@ -143,7 +167,9 @@ func (d *mwsDialer) Handshake(ctx context.Context, conn net.Conn, options ...dia
 	}
 	cc, err := session.GetConn()
 	if err != nil {
-		log.Error(err)
+		if log != nil {
+			log.Error(err)
+		}
 		session.Close()
 		delete(d.sessions, opts.Addr)
 		return nil, err
@@ -186,7 +212,9 @@ func (d *mwsDialer) initSession(ctx context.Context, host string, conn net.Conn,
 	cc := ws_util.Conn(c)
 
 	if d.md.keepaliveInterval > 0 {
-		log.Debugf("keepalive is enabled, ttl: %v", d.md.keepaliveInterval)
+		if log != nil {
+			log.Debugf("keepalive is enabled, ttl: %v", d.md.keepaliveInterval)
+		}
 		c.SetReadDeadline(time.Now().Add(d.md.keepaliveInterval * 2))
 		c.SetPongHandler(func(string) error {
 			c.SetReadDeadline(time.Now().Add(d.md.keepaliveInterval * 2))
@@ -198,7 +226,9 @@ func (d *mwsDialer) initSession(ctx context.Context, host string, conn net.Conn,
 	// stream multiplex
 	session, err := mux.ClientSession(cc, d.md.muxCfg)
 	if err != nil {
-		log.Error(err)
+		if log != nil {
+			log.Error(err)
+		}
 		return nil, err
 	}
 	return &muxSession{conn: cc, session: session}, nil
