@@ -98,5 +98,5 @@ sing-box 的 Snell 开启多用户后，只带 PSK、不带 userkey 的客户端
 ### 客户端和出站
 
 - Snell 没有通用分享链接，**分享** 里显示 Surge 配置行（v6 为 `version=6`）
-- **订阅**：Surge 订阅都包含 Snell；sing-box 订阅只给 1.14 及以上的客户端（面板按客户端上报的版本判断），旧客户端遇到 Snell 会整个配置加载失败，所以拿不到；Clash / Mihomo 只支持 Snell v1–v3，不包含
+- **订阅**：Surge 与 Clash / Mihomo 订阅都包含 Snell（含 v4–v6 与 ShadowTLS）；sing-box 订阅只给 1.14 及以上的客户端（面板按客户端上报的版本判断），旧客户端遇到 Snell 会整个配置加载失败，所以拿不到；Stash 与 Shadowrocket 仍只兼容旧版 Snell，不输出 v4–v6
 - **作为出站节点**：Snell 入站（两种内核搭的都行）可以被 sing-box 1.14 及以上内核的入站选作 [链式出站或分流去向](./routing.md)；Xray 不能连接 Snell

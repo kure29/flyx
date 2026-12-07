@@ -491,8 +491,12 @@ func TestPhase3KernelsContract(t *testing.T) {
 		t.Fatalf("surge sub: %s", surge)
 	}
 	clash := getSub(t, router, "/api/v1/open_api/sub/"+token, "clash-verge").Body.String()
-	if strings.Contains(clash, "snell") || !strings.Contains(clash, `type: "hysteria2"`) || !strings.Contains(clash, `obfs: "salamander"`) || !strings.Contains(clash, "support-x25519mlkem768: true") {
+	if !strings.Contains(clash, `type: "snell"`) || !strings.Contains(clash, `type: "hysteria2"`) || !strings.Contains(clash, `obfs: "salamander"`) || !strings.Contains(clash, "support-x25519mlkem768: true") {
 		t.Fatalf("clash sub: %s", clash)
+	}
+	stash := getSub(t, router, "/api/v1/open_api/sub/"+token+"?format=stash", "").Body.String()
+	if strings.Contains(stash, `type: "snell"`) || !strings.Contains(stash, `type: "hysteria2"`) {
+		t.Fatalf("stash sub: %s", stash)
 	}
 }
 

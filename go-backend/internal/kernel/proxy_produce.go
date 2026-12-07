@@ -299,9 +299,30 @@ func ssPluginString(p Proxy) string {
 
 func proxyClash(e Endpoint) (yamlNode, bool) {
 	p := e.Proxy.forEndpoint(e)
-	if p.network() == "xhttp" || (p.Type() == "snell" && p.num("version") > 3) {
-		// Mihomo XHTTP support is unstable; it only speaks Snell v1-v3.
+	if p.network() == "xhttp" && p.Type() != "vless" {
+		// Mihomo only implements XHTTP transport on VLESS.
 		return nil, false
+	}
+	if p.Type() == "snell" {
+		if st := p.sub("shadow-tls"); len(st) > 0 && len(p.sub("obfs-opts")) == 0 {
+			ver := st.num("version")
+			if ver == 0 {
+				ver = 3
+			}
+			oo := map[string]interface{}{
+				"mode":     "shadow-tls",
+				"password": st.str("password"),
+				"version":  ver,
+			}
+			if h := st.str("host"); h != "" {
+				oo["host"] = h
+			}
+			p["obfs-opts"] = oo
+			if p.str("client-fingerprint") == "" {
+				p["client-fingerprint"] = DefaultFingerprint
+			}
+			p["udp"] = false
+		}
 	}
 	delete(p, "shadow-tls") // panel-only key for Snell over ShadowTLS
 	omitPort := false
