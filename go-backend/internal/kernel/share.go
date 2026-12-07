@@ -278,8 +278,7 @@ func addSecurityQuery(q url.Values, e Endpoint) {
 	}
 }
 
-// ClashProxy renders a Mihomo (Clash Meta) proxy entry. XHTTP is skipped
-// because Mihomo support for it is not stable across client versions.
+// ClashProxy renders a Mihomo (Clash Meta) proxy entry.
 func ClashProxy(e Endpoint) (yamlNode, bool) {
 	if e.Proxy != nil {
 		return proxyClash(e)
@@ -289,8 +288,8 @@ func ClashProxy(e Endpoint) (yamlNode, bool) {
 		return proxyClash(e)
 	}
 	in := e.Inbound
-	if in.Transport.Type == TransportXHTTP || in.Protocol == ProtocolSnell || in.Protocol == ProtocolNaive {
-		// Mihomo only speaks Snell v1-v3 and has no NaïveProxy client.
+	if in.Protocol == ProtocolNaive || (in.Transport.Type == TransportXHTTP && in.Protocol != ProtocolVLESS) {
+		// Mihomo has no NaïveProxy client and only implements XHTTP on VLESS.
 		return nil, false
 	}
 	switch in.Protocol {
@@ -334,6 +333,31 @@ func ClashProxy(e Endpoint) (yamlNode, bool) {
 				}})
 		}
 		return p, true
+	case ProtocolSnell:
+		ver := in.Settings.SnellVersion
+		if ver == 0 {
+			ver = DefaultSnellVersion
+		}
+		p = append(p,
+			yamlField{"psk", in.Settings.Password},
+			yamlField{"version", ver},
+			yamlField{"reuse", true},
+		)
+		if ver == 6 && in.Settings.SnellMode != "" {
+			p = append(p, yamlField{"mode", in.Settings.SnellMode})
+		}
+		if in.Security.Type == SecurityShadowTLS {
+			p[4].Value = false // UDP is not carried through ShadowTLS
+			p = append(p,
+				yamlField{"client-fingerprint", in.Security.Fingerprint},
+				yamlField{"obfs-opts", yamlNode{
+					{"mode", "shadow-tls"},
+					{"host", in.Security.SNI},
+					{"password", in.Security.ShadowTLSPassword},
+					{"version", 3},
+				}})
+		}
+		return p, true
 	default:
 		return nil, false
 	}
@@ -348,6 +372,15 @@ func ClashProxy(e Endpoint) (yamlNode, bool) {
 		p = append(p, yamlField{"ws-opts", ws})
 	case TransportGRPC:
 		p = append(p, yamlField{"grpc-opts", yamlNode{{"grpc-service-name", in.Transport.ServiceName}}})
+	case TransportXHTTP:
+		xo := yamlNode{{"path", in.Transport.Path}}
+		if in.Transport.Host != "" {
+			xo = append(xo, yamlField{"host", in.Transport.Host})
+		}
+		if in.Transport.Mode != "" {
+			xo = append(xo, yamlField{"mode", in.Transport.Mode})
+		}
+		p = append(p, yamlField{"xhttp-opts", xo})
 	}
 
 	sec := in.Security
@@ -846,6 +879,11 @@ func Subscription(format string, endpoints []Endpoint, opts SubOptions) (string,
 	return "", "", fmt.Errorf("不支持的订阅格式 %s", format)
 }
 
+// stashSkips lists Mihomo-only proxy features Stash does not support.
+func stashSkips(p Proxy) bool {
+	return p.network() == "xhttp" || (p.Type() == "snell" && p.num("version") > 3)
+}
+
 // stash writes rule sets as YAML and leaves out the Mihomo-only DNS and
 // sniffer settings.
 func clashProfile(endpoints []Endpoint, withRegions bool, opts SubOptions, stash bool) string {
@@ -853,6 +891,9 @@ func clashProfile(endpoints []Endpoint, withRegions bool, opts SubOptions, stash
 	var nodes []yamlNode
 	for _, e := range endpoints {
 		if p, ok := ClashProxy(e); ok {
+			if stash && stashSkips(Proxy(yamlToMap(p))) {
+				continue
+			}
 			rendered = append(rendered, e)
 			nodes = append(nodes, p)
 		}

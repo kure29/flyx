@@ -75,8 +75,22 @@ func TestSubscriptionFormats(t *testing.T) {
 		t.Fatal(err)
 	}
 	assertGolden(t, "clash.golden.yaml", clash)
-	if strings.Contains(clash, "XHTTP") {
-		t.Fatal("xhttp must be skipped for clash")
+	if !strings.Contains(clash, `network: "xhttp"`) || !strings.Contains(clash, "xhttp-opts:") {
+		t.Fatalf("mihomo must render VLESS XHTTP:\n%s", clash)
+	}
+	stash, _, err := Subscription(FormatStash, eps, SubOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(stash, "XHTTP") {
+		t.Fatalf("xhttp must be skipped for stash:\n%s", stash)
+	}
+	sr, _, err := Subscription(FormatShadowrocket, eps, SubOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(sr, "XHTTP") {
+		t.Fatalf("xhttp must be skipped for shadowrocket:\n%s", sr)
 	}
 
 	sb, _, err := Subscription(FormatSingbox, eps, SubOptions{})
@@ -188,8 +202,92 @@ func TestSharePhase3(t *testing.T) {
 			t.Fatalf("sing-box rejects uTLS on QUIC outbound %s", e.Name)
 		}
 	}
-	if strings.Contains(out[strings.Index(out, "### clash"):strings.Index(out, "### singbox")], "snell") {
-		t.Fatal("snell v5 must not be offered to Mihomo")
+	clashPart := out[strings.Index(out, "### clash"):strings.Index(out, "### singbox")]
+	for _, want := range []string{
+		`type: "snell"`,
+		`psk: "psk-cccccccc"`,
+		`version: 5`,
+		`reuse: true`,
+		`mode: "shadow-tls"`,
+		`host: "www.microsoft.com"`,
+		`password: "stls-pass-2"`,
+	} {
+		if !strings.Contains(clashPart, want) {
+			t.Fatalf("mihomo must render snell v5 + shadow-tls, missing %q:\n%s", want, clashPart)
+		}
+	}
+	stashOut, _, err := Subscription(FormatStash, eps, SubOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(stashOut, `type: "snell"`) {
+		t.Fatalf("snell v5 must be skipped for stash:\n%s", stashOut)
+	}
+	srOut, _, err := Subscription(FormatShadowrocket, eps, SubOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(srOut, `type: "snell"`) {
+		t.Fatalf("snell v5 must be skipped for shadowrocket:\n%s", srOut)
+	}
+}
+
+func TestClashSnellVersionsAndXHTTP(t *testing.T) {
+	norm := func(k string, in Inbound) Inbound {
+		t.Helper()
+		if err := Normalize(k, &in); err != nil {
+			t.Fatalf("normalize: %v", err)
+		}
+		return in
+	}
+
+	snellV4 := norm(TypeSnell, Inbound{ID: 1, Protocol: ProtocolSnell, Port: 6160, Settings: Settings{Password: "psk-v4-1234", SnellVersion: 4}})
+	snellV6 := norm(TypeSingbox, Inbound{ID: 2, Protocol: ProtocolSnell, Port: 6161, Settings: Settings{Password: "psk-v6-12345678", SnellVersion: 6, SnellMode: SnellModeUnshaped}})
+	vlessXHTTP := norm(TypeXray, Inbound{
+		ID: 3, Protocol: ProtocolVLESS, Port: 443,
+		Settings:  Settings{UUID: testUUID},
+		Transport: Transport{Type: TransportXHTTP, Path: "/cdn", Host: "cdn.example.com", Mode: "packet-up"},
+		Security:  Security{Type: SecurityTLS, SNI: "cdn.example.com", CertMode: CertModeSelf},
+	})
+
+	eps := []Endpoint{
+		{Name: "Snell-v4", Host: "203.0.113.10", Port: 6160, Inbound: snellV4},
+		{Name: "Snell-v6", Host: "203.0.113.10", Port: 6161, Inbound: snellV6},
+		{Name: "VLESS-XHTTP", Host: "203.0.113.10", Port: 443, Inbound: vlessXHTTP},
+	}
+
+	clash, _, err := Subscription(FormatClash, eps, SubOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		`name: "Snell-v4"`,
+		`version: 4`,
+		`name: "Snell-v6"`,
+		`version: 6`,
+		`mode: "unshaped"`,
+		`name: "VLESS-XHTTP"`,
+		`network: "xhttp"`,
+		`path: "/cdn"`,
+		`host: "cdn.example.com"`,
+		`mode: "packet-up"`,
+	} {
+		if !strings.Contains(clash, want) {
+			t.Fatalf("mihomo subscription missing %q:\n%s", want, clash)
+		}
+	}
+
+	// Stash and Shadowrocket must skip XHTTP and Snell v4-v6, including via templates.
+	tpl := "proxies: []\nproxy-groups:\n  - name: Auto\n    type: select\n    include-all: true\nrules:\n  - MATCH,Auto\n"
+	for _, format := range []string{FormatStash, FormatShadowrocket} {
+		slot := templateFor(format)
+		body, _, err := Subscription(format, eps, SubOptions{Templates: map[string]string{slot: tpl}})
+		if err != nil {
+			t.Fatalf("%s template: %v", format, err)
+		}
+		if strings.Contains(body, "Snell-v4") || strings.Contains(body, "Snell-v6") || strings.Contains(body, "VLESS-XHTTP") {
+			t.Fatalf("%s must skip Mihomo-only XHTTP/Snell v4-v6:\n%s", format, body)
+		}
 	}
 }
 

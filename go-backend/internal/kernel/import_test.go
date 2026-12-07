@@ -120,8 +120,18 @@ DIRECT-ish = direct
 	if !ok || !strings.Contains(line, "psk=abc, version=4") || !strings.Contains(line, "shadow-tls-password=sp") {
 		t.Fatalf("snell surge line: %s", line)
 	}
-	if _, ok := proxyClash(Endpoint{Name: "Snell", Host: "1.2.3.4", Port: 6160, Proxy: nodes[0].Proxy}); ok {
-		t.Fatal("Mihomo has no Snell v4")
+	clashNode, ok := proxyClash(Endpoint{Name: "Snell", Host: "1.2.3.4", Port: 6160, Proxy: nodes[0].Proxy})
+	if !ok {
+		t.Fatal("Mihomo must render imported Snell v4 + ShadowTLS")
+	}
+	clashYAML := marshalYAML(clashNode)
+	for _, want := range []string{`type: "snell"`, `version: 4`, `mode: "shadow-tls"`, `host: "www.bing.com"`, `password: "sp"`, `udp: false`} {
+		if !strings.Contains(clashYAML, want) {
+			t.Fatalf("imported snell clash yaml missing %q:\n%s", want, clashYAML)
+		}
+	}
+	if strings.Contains(clashYAML, "\nshadow-tls:") {
+		t.Fatalf("panel-only shadow-tls key leaked into clash yaml:\n%s", clashYAML)
 	}
 
 	b64 := base64.StdEncoding.EncodeToString([]byte("ss://" + base64.RawURLEncoding.EncodeToString([]byte("aes-256-gcm:x")) + "@1.2.3.4:80#a\ntrojan://p@5.6.7.8:443#b\n"))
