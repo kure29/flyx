@@ -672,6 +672,10 @@ func (r *Repository) RollbackForwardFields(id, userID int64, userName, name stri
 }
 
 func (r *Repository) GetUsedPortsOnNodeAsMap(nodeID int64) (map[int]bool, error) {
+	return r.GetUsedPortsOnNodeExcludingInbound(nodeID, 0)
+}
+
+func (r *Repository) GetUsedPortsOnNodeExcludingInbound(nodeID, excludeInboundID int64) (map[int]bool, error) {
 	if r == nil || r.db == nil {
 		return nil, errors.New("repository not initialized")
 	}
@@ -690,7 +694,7 @@ func (r *Repository) GetUsedPortsOnNodeAsMap(nodeID int64) (map[int]bool, error)
 	for _, p := range chainPorts {
 		used[p] = true
 	}
-	inboundPorts, err := listNodeInboundPortsTx(r.db, nodeID, 0)
+	inboundPorts, err := listNodeInboundPortsTx(r.db, nodeID, excludeInboundID)
 	if err != nil {
 		return nil, err
 	}

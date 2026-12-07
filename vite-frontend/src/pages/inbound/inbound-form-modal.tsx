@@ -88,6 +88,49 @@ function nodeFamilyIP(node: NodeApiItem | undefined, v6: boolean): string {
   return "";
 }
 
+function isPortInRangeSpec(port: number, spec: string): boolean {
+  const trimmed = spec.trim();
+
+  if (!trimmed) return true;
+  let hasValid = false;
+
+  for (const raw of trimmed.split(",")) {
+    const part = raw.trim();
+
+    if (!part) continue;
+    if (part.includes("-")) {
+      const bounds = part.split("-", 2).map((s) => Number(s.trim()));
+
+      if (bounds.length !== 2) continue;
+      const [a, b] = bounds;
+
+      if (
+        !Number.isInteger(a) ||
+        !Number.isInteger(b) ||
+        a < 1 ||
+        b < 1 ||
+        a > 65535 ||
+        b > 65535
+      ) {
+        continue;
+      }
+      hasValid = true;
+      const lo = Math.min(a, b);
+      const hi = Math.max(a, b);
+
+      if (port >= lo && port <= hi) return true;
+    } else {
+      const p = Number(part);
+
+      if (!Number.isInteger(p) || p < 1 || p > 65535) continue;
+      hasValid = true;
+      if (port === p) return true;
+    }
+  }
+
+  return !hasValid;
+}
+
 /** Templates shown before "更多模板". */
 const PRESETS_SHOWN = 3;
 
@@ -112,6 +155,14 @@ export function InboundFormModal({
   const [showAllPresets, setShowAllPresets] = useState(false);
   const isEdit = Boolean(initial.id);
   const selectedNode = nodes.find((node) => String(node.id) === form.nodeId);
+  const selectedNodePortRange = String(selectedNode?.port ?? "").trim();
+  const enteredPort = form.port.trim() ? Number(form.port) : NaN;
+  const portOutsideServerRange =
+    Boolean(selectedNodePortRange) &&
+    Number.isInteger(enteredPort) &&
+    enteredPort >= 1 &&
+    enteredPort <= 65535 &&
+    !isPortInRangeSpec(enteredPort, selectedNodePortRange);
   const shareV4 = nodeFamilyIP(selectedNode, false);
   const shareV6 = nodeFamilyIP(selectedNode, true);
 
@@ -538,13 +589,23 @@ export function InboundFormModal({
                   />
                   <Input
                     label="端口"
-                    placeholder="留空随机"
+                    placeholder={
+                      selectedNodePortRange
+                        ? `留空在 ${selectedNodePortRange} 内随机`
+                        : "留空随机"
+                    }
                     type="number"
                     value={form.port}
                     variant="bordered"
                     onChange={(e) => set("port", e.target.value)}
                   />
                 </div>
+                {portOutsideServerRange && (
+                  <p className="text-xs text-warning">
+                    端口 {enteredPort} 不在服务器可用端口范围（
+                    {selectedNodePortRange}）内，请确认防火墙或 NAT 已放行
+                  </p>
+                )}
 
                 {(form.protocol === "socks" || form.protocol === "http") && (
                   <p className="text-xs text-warning">
