@@ -53,6 +53,7 @@ func (l *redirectListener) Init(md md.Metadata) (err error) {
 		network = "tcp4"
 	}
 	lc := net.ListenConfig{}
+	lc.SetMultipathTCP(false)
 	if l.md.tproxy {
 		lc.Control = l.control
 	}
